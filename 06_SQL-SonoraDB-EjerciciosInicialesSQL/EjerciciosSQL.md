@@ -141,8 +141,8 @@ CONCAT(nombre, ' ', '(', pais, ')') AS etiqueta,
 LEN(nombre) AS longitud
 FROM artistas
 ORDER BY nombre;
-
-
+```
+```sql
 SELECT 
 nombre,
 nombre || ' ' || '(' || pais || ')' AS etiqueta,
@@ -288,7 +288,14 @@ ORDER BY u.plan_suscripcion, r.tipo_contenido
 
 ### Ejercicio 21
 ```sql
-
+SELECT a.nombre, c.titulo, g.nombre
+FROM canciones c
+INNER JOIN artistas a
+ON c.artista_id = a.artista_id
+INNER JOIN generos g
+ON c.genero_id = g.genero_id
+WHERE a.pais = 'ES'
+ORDER BY a.nombre, c.titulo;
 ```
 ![Captura Ejercicio 21](imagenes/21.png)
 
@@ -296,15 +303,42 @@ ORDER BY u.plan_suscripcion, r.tipo_contenido
 
 ### Ejercicio 22
 ```sql
-
+SELECT 
+r.fecha_hora,
+u.nombre_usuario,
+c.titulo,
+a.nombre
+FROM reproducciones r
+INNER JOIN usuarios u
+ON r.usuario_id = u.usuario_id
+INNER JOIN canciones c
+ON r.cancion_id = c.cancion_id
+INNER JOIN artistas a
+ON c.artista_id = a.artista_id
+WHERE fecha_hora BETWEEN '2026-09-16 00:00:00' AND '2026-09-17 00:00:00'
+ORDER BY r.fecha_hora;
 ```
 ![Captura Ejercicio 22](imagenes/22.png)
 
 ---
 
 ### Ejercicio 23
+Faltaba aplicar LEFT JOIN ambas tablas para traer el resto de datos aunque no haya registros
 ```sql
-
+SELECT 
+r.fecha_hora,
+u.nombre_usuario,
+COALESCE(c.titulo, '(Anuncio)') AS titulo,
+COALESCE(a.nombre, '-') AS artista
+FROM reproducciones r
+INNER JOIN usuarios u
+ON r.usuario_id = u.usuario_id
+LEFT JOIN canciones c
+ON r.cancion_id = c.cancion_id
+LEFT JOIN artistas a
+ON c.artista_id = a.artista_id
+WHERE fecha_hora BETWEEN '2026-09-16 00:00:00' AND '2026-09-17 00:00:00'
+ORDER BY r.fecha_hora;
 ```
 ![Captura Ejercicio 23](imagenes/23.png)
 
@@ -312,7 +346,14 @@ ORDER BY u.plan_suscripcion, r.tipo_contenido
 
 ### Ejercicio 24
 ```sql
-
+SELECT 
+u.nombre_usuario,
+u.plan_suscripcion,
+u.fecha_alta
+FROM usuarios u
+LEFT JOIN reproducciones r
+ON u.usuario_id = r.usuario_id
+WHERE r.usuario_id IS NULL
 ```
 ![Captura Ejercicio 24](imagenes/24.png)
 
@@ -320,7 +361,16 @@ ORDER BY u.plan_suscripcion, r.tipo_contenido
 
 ### Ejercicio 25
 ```sql
-
+SELECT 
+a.nombre,
+COALESCE(COUNT(r.reproduccion_id), 0) AS reproducciones
+FROM artistas a
+LEFT JOIN  canciones c
+ON a.artista_id = c.artista_id
+LEFT JOIN reproducciones r
+ON c.cancion_id = r.cancion_id
+GROUP BY a.nombre
+ORDER BY reproducciones DESC, a.nombre
 ```
 ![Captura Ejercicio 25](imagenes/25.png)
 
@@ -328,7 +378,14 @@ ORDER BY u.plan_suscripcion, r.tipo_contenido
 
 ### Ejercicio 26
 ```sql
-
+SELECT 
+e.nombre AS empleado,
+e.puesto,
+COALESCE(j.nombre, '(sin jefe)') AS jefe
+FROM empleados e
+LEFT JOIN empleados j
+ON e.jefe_id = j.empleado_id
+ORDER BY e.empleado_id
 ```
 ![Captura Ejercicio 26](imagenes/26.png)
 
@@ -336,15 +393,39 @@ ORDER BY u.plan_suscripcion, r.tipo_contenido
 
 ### Ejercicio 27
 ```sql
-
+SELECT 
+g.nombre,
+COUNT(r.reproduccion_id) AS reproducciones_validas,
+ROUND(SUM(r.segundos_escuchados/60.0),1) AS minutos
+FROM generos g
+INNER JOIN canciones c
+ON g.genero_id = c.genero_id
+INNER JOIN reproducciones r
+ON c.cancion_id = r.cancion_id
+WHERE r.tipo_contenido = 'Canción' 
+GROUP BY g.nombre
+HAVING COUNT(r.reproduccion_id) > 3
+ORDER BY reproducciones_validas DESC
 ```
 ![Captura Ejercicio 27](imagenes/27.png)
 
 ---
 
 ### Ejercicio 28
+Con UNION ALL salen más registros ya que con que el país este en una de las 2 tablas ya cuenta
 ```sql
-
+SELECT DISTINCT pais
+FROM usuarios
+UNION
+SELECT DISTINCT pais
+FROM artistas
+```
+```sql
+SELECT DISTINCT pais
+FROM usuarios
+UNION ALL
+SELECT DISTINCT pais
+FROM artistas
 ```
 ![Captura Ejercicio 28](imagenes/28.png)
 
@@ -354,7 +435,16 @@ ORDER BY u.plan_suscripcion, r.tipo_contenido
 
 ### Ejercicio 29
 ```sql
-
+CREATE TABLE dbo.playlists (
+    playlist_id     int           IDENTITY(1,1) NOT NULL,
+    usuario_id      int           NOT NULL,
+    nombre          nvarchar(100) NOT NULL,
+    es_publica      bit           NOT NULL CONSTRAINT DF_playlists_es_publica DEFAULT 0,
+    fecha_creacion  datetime2(0)  NOT NULL CONSTRAINT DF_playlists_fecha_creacion DEFAULT SYSDATETIME(),
+    CONSTRAINT PK_playlists PRIMARY KEY (playlist_id),
+    CONSTRAINT FK_playlists_usuarios FOREIGN KEY (usuario_id)
+        REFERENCES dbo.usuarios (usuario_id)
+);
 ```
 ![Captura Ejercicio 29](imagenes/29.png)
 
@@ -362,7 +452,16 @@ ORDER BY u.plan_suscripcion, r.tipo_contenido
 
 ### Ejercicio 30
 ```sql
-
+CREATE TABLE dbo.playlist_canciones (
+    playlist_id     int           NOT NULL,
+    cancion_id      int           NOT NULL,
+    fecha_agregada  datetime2(0)  NOT NULL CONSTRAINT DF_playlist_canciones_fecha_agregada DEFAULT SYSDATETIME(),
+    CONSTRAINT PK_playlist_canciones PRIMARY KEY (playlist_id, cancion_id),
+    CONSTRAINT FK_playlist_canciones_playlists FOREIGN KEY (playlist_id)
+        REFERENCES dbo.playlists (playlist_id),
+    CONSTRAINT FK_playlist_canciones_canciones FOREIGN KEY (cancion_id)
+        REFERENCES dbo.canciones (cancion_id)
+);
 ```
 ![Captura Ejercicio 30](imagenes/30.png)
 
@@ -370,7 +469,20 @@ ORDER BY u.plan_suscripcion, r.tipo_contenido
 
 ### Ejercicio 31
 ```sql
+ALTER TABLE dbo.playlists 
+ADD descripcion nvarchar(200) NULL;
 
+ALTER TABLE dbo.playlists 
+ADD CONSTRAINT CK_playlists_nombre_min_length CHECK (LEN(nombre) >= 3);
+
+SELECT 
+    COLUMN_NAME, 
+    DATA_TYPE, 
+    CHARACTER_MAXIMUM_LENGTH, 
+    IS_NULLABLE
+FROM INFORMATION_SCHEMA.COLUMNS
+WHERE TABLE_NAME = 'playlists'
+ORDER BY ORDINAL_POSITION ASC;
 ```
 ![Captura Ejercicio 31](imagenes/31.png)
 
@@ -380,7 +492,19 @@ ORDER BY u.plan_suscripcion, r.tipo_contenido
 
 ### Ejercicio 32
 ```sql
+INSERT INTO dbo.playlists (usuario_id, nombre) VALUES
+(1, N'Perreo Mañanero'),
+(2, N'Rock para currar'),
+(3, N'Code & Techno');
 
+SELECT 
+    playlist_id, 
+    usuario_id, 
+    nombre, 
+    es_publica, 
+    fecha_creacion, 
+    descripcion
+FROM dbo.playlists;
 ```
 ![Captura Ejercicio 32](imagenes/32.png)
 
@@ -388,7 +512,25 @@ ORDER BY u.plan_suscripcion, r.tipo_contenido
 
 ### Ejercicio 33
 ```sql
+INSERT INTO dbo.playlist_canciones (playlist_id, cancion_id) VALUES
+(1, 103),
+(1, 104),
+(1, 113);
 
+
+INSERT INTO dbo.playlist_canciones (playlist_id, cancion_id) VALUES
+(2, 106),
+(2, 107),
+(2, 110);
+
+INSERT INTO dbo.playlist_canciones (playlist_id, cancion_id)
+SELECT 
+    3 AS playlist_id, 
+    c.cancion_id
+FROM dbo.canciones c
+INNER JOIN dbo.generos g 
+    ON c.genero_id = g.genero_id
+WHERE g.nombre IN ('House', 'Techno');
 ```
 ![Captura Ejercicio 33](imagenes/33.png)
 
@@ -396,7 +538,17 @@ ORDER BY u.plan_suscripcion, r.tipo_contenido
 
 ### Ejercicio 34
 ```sql
+INSERT INTO dbo.playlist_canciones (playlist_id, cancion_id)
+VALUES (1, 103);
 
+INSERT INTO dbo.playlist_canciones (playlist_id, cancion_id)
+VALUES (1, 999);
+
+INSERT INTO dbo.playlists (usuario_id, nombre)
+VALUES (1, 'AB');
+
+INSERT INTO dbo.playlists (usuario_id, nombre)
+VALUES (1, N'Perreo Mañanero');
 ```
 ![Captura Ejercicio 34](imagenes/34.png)
 
@@ -404,7 +556,16 @@ ORDER BY u.plan_suscripcion, r.tipo_contenido
 
 ### Ejercicio 35
 ```sql
+UPDATE dbo.playlists
+SET descripcion = N'Guitarras para la oficina'
+WHERE playlist_id = 2;
 
+UPDATE p
+SET p.es_publica = 1
+FROM dbo.playlists p
+INNER JOIN dbo.usuarios u 
+    ON p.usuario_id = u.usuario_id
+WHERE u.plan_suscripcion = 'Premium';
 ```
 ![Captura Ejercicio 35](imagenes/35.png)
 
@@ -412,7 +573,23 @@ ORDER BY u.plan_suscripcion, r.tipo_contenido
 
 ### Ejercicio 36
 ```sql
-
+SELECT 
+    p.playlist_id,
+    u.nombre_usuario AS dueno,
+    p.nombre,
+    p.es_publica,
+    COUNT(pc.cancion_id) AS numero_canciones
+FROM dbo.playlists p
+INNER JOIN dbo.usuarios u 
+    ON p.usuario_id = u.usuario_id
+INNER JOIN dbo.playlist_canciones pc 
+    ON p.playlist_id = pc.playlist_id
+GROUP BY 
+    p.playlist_id, 
+    u.nombre_usuario, 
+    p.nombre, 
+    p.es_publica
+ORDER BY p.playlist_id ASC;
 ```
 ![Captura Ejercicio 36](imagenes/36.png)
 
@@ -420,7 +597,18 @@ ORDER BY u.plan_suscripcion, r.tipo_contenido
 
 ### Ejercicio 37
 ```sql
+DELETE FROM dbo.playlist_canciones
+WHERE playlist_id = 2 AND cancion_id = 110;
 
+DELETE FROM dbo.playlists
+WHERE playlist_id = 3;
+
+
+DELETE FROM dbo.playlist_canciones
+WHERE playlist_id = 3;
+
+DELETE FROM dbo.playlists
+WHERE playlist_id = 3;
 ```
 ![Captura Ejercicio 37](imagenes/37.png)
 
@@ -428,7 +616,21 @@ ORDER BY u.plan_suscripcion, r.tipo_contenido
 
 ### Ejercicio 38
 ```sql
+BEGIN TRANSACTION;
 
+UPDATE dbo.usuarios
+SET plan_suscripcion = 'Premium'
+WHERE usuario_id = 2;
+
+SELECT usuario_id, nombre_usuario, plan_suscripcion
+FROM dbo.usuarios
+WHERE usuario_id = 2;
+
+ROLLBACK TRANSACTION;
+
+SELECT usuario_id, nombre_usuario, plan_suscripcion
+FROM dbo.usuarios
+WHERE usuario_id = 2;
 ```
 ![Captura Ejercicio 38](imagenes/38.png)
 
@@ -436,6 +638,12 @@ ORDER BY u.plan_suscripcion, r.tipo_contenido
 
 ### Ejercicio 39
 ```sql
+DROP TABLE IF EXISTS dbo.playlist_canciones;
+DROP TABLE IF EXISTS dbo.playlists;
 
+SELECT name
+FROM sys.tables
+WHERE schema_id = SCHEMA_ID('dbo')
+ORDER BY name ASC;
 ```
 ![Captura Ejercicio 39](imagenes/39.png)
