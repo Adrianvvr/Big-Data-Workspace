@@ -13,6 +13,9 @@ Este repositorio contiene las prácticas y laboratorios del módulo de Big Data 
 | **`03_ServiciosSQLyNo...`** | Trabajo con servicios de bases de datos SQL y NoSQL. |
 | **`04_DP800_Lab04`** | Configuración de herramientas de IA (GitHub Copilot) para desarrollo SQL. |
 | **`05_DP800_Lab05`** | Implementación de seguridad en SQL (Data Masking y Row-Level Security). |
+| **`05_DP800_Lab05`** | Implementación de seguridad en SQL (Data Masking y Row-Level Security). |
+| **`06_SQL-SonoraDB-EjerciciosInicialesSQL`** | Ejercciios SQL (Consultas básicas(Funciones, agregados, joins, uniones), DML, DDL). |
+
 
 ---
 
