@@ -403,6 +403,7 @@ ON g.genero_id = c.genero_id
 INNER JOIN reproducciones r
 ON c.cancion_id = r.cancion_id
 WHERE r.tipo_contenido = 'Canción' 
+AND r.segundos_escuchados > 30
 GROUP BY g.nombre
 HAVING COUNT(r.reproduccion_id) > 3
 ORDER BY reproducciones_validas DESC
