@@ -8,7 +8,7 @@ WHERE duracion_seg > (SELECT AVG(duracion_seg) FROM dbo.canciones)
 ORDER BY duracion_seg DESC;
 ```
 ![Captura Ejercicio 1](imagenes/01.png)<br>
-**Observaciones:** -
+**Observaciones:** Filtra de manera eficiente y sencilla, ya que de otra forma no podemos hacerlo a menos que usemos agrupación o Window Functions
 
 ---
 
@@ -24,7 +24,7 @@ FROM dbo.canciones
 WHERE artista_id = 1;
 ```
 ![Captura Ejercicio 2](imagenes/02.png)<br>
-**Observaciones:**
+**Observaciones:** Mantiene el nivel de detalle en los otros registros, y para cada uno de ellos hace cálculos para comparar.
 
 ---
 
@@ -46,7 +46,7 @@ WHERE usuario_id IN (
 ORDER BY nombre_usuario;
 ```
 ![Captura Ejercicio 3](imagenes/03.png)<br>
-**Observaciones:**
+**Observaciones:** Ofrece una buena lectura y rendimiento ya que si se hicieran muchos JOINS seguidos sería más costoso
 
 ---
 
@@ -66,7 +66,7 @@ WHERE t.num_reproducciones >= 5
 ORDER BY t.num_reproducciones DESC, u.nombre_usuario;
 ```
 ![Captura Ejercicio 4](imagenes/04png)<br>
-**Observaciones:**
+**Observaciones:**Al ser costosos los JOIN crea una tabla más simple para hacer un JOIN más eficaz y tener los datos necesarios ya preparados. Además permite unir con un calculo calculado el cual no viene así por defecto.
 
 ---
 
@@ -86,7 +86,7 @@ WHERE r.fecha_hora = (
 ORDER BY r.fecha_hora;
 ```
 ![Captura Ejercicio 5](imagenes/05.png)<br>
-**Observaciones:**
+**Observaciones:**Aunque es una query más compleja, al igual que en el ejercicio 1 nos permite filtrar con agregados, en este caso obteniendo un único registro para igualar.
 
 ---
 ### Ejemplo 6
@@ -104,7 +104,7 @@ WHERE EXISTS (
 ORDER BY a.nombre;
 ```
 ![Captura Ejercicio 6](imagenes/06.png)<br>
-**Observaciones:**
+**Observaciones:** En cuanto encuentra un registro acaba la query gracias a EXISTS. Además es más eficaz que un JOIN.
 
 ---
 ### Ejemplo 7
@@ -120,7 +120,7 @@ WHERE NOT EXISTS (
 );
 ```
 ![Captura Ejercicio 7](imagenes/07png)<br>
-**Observaciones:**
+**Observaciones:** -
 
 ---
 ### Ejemplo 8
@@ -137,6 +137,6 @@ WHERE NOT EXISTS (
 ORDER BY s.reproduccion_id;
 ```
 ![Captura Ejercicio 8](imagenes/08.png)<br>
-**Observaciones:**
+**Observaciones:** -
 
 ---
