@@ -119,7 +119,7 @@ WHERE NOT EXISTS (
     WHERE r.cancion_id = c.cancion_id
 );
 ```
-![Captura Ejercicio 7](imagenes/07png)<br>
+![Captura Ejercicio 7](imagenes/07.png)<br>
 **Observaciones:** -
 
 ---
