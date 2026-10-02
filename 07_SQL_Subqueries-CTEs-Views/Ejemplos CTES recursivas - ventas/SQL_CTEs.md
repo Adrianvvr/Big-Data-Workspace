@@ -139,3 +139,9 @@ FROM CTE_Emp_Hierarchy;
 ![Captura Ejercicio 4](imagenes/04.png)<br>
 
 ---
+
+### CTE recursiva EXTRA
+```sql
+
+```
+![Captura Ejercicio 5](imagenes/05.png)<br>
