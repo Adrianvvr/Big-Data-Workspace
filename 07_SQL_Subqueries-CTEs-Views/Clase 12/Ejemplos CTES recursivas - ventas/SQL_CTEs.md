@@ -141,7 +141,25 @@ FROM CTE_Emp_Hierarchy;
 ---
 
 ### CTE recursiva EXTRA
+Calendario Diario de Ventas. Generador de Fechas y consulta final.
 ```sql
-
+WITH CalendarioEnero AS (
+    SELECT CAST('2025-01-01' AS DATE) AS Fecha
+    
+    UNION ALL
+    
+    SELECT DATEADD(DAY, 1, Fecha)
+    FROM CalendarioEnero
+    WHERE Fecha < '2025-01-31'
+)
+SELECT 
+    c.Fecha,
+    ISNULL(COUNT(o.OrderID), 0) AS TotalPedidos,
+    ISNULL(SUM(o.Sales), 0) AS TotalVentas
+FROM CalendarioEnero AS c
+LEFT JOIN Sales.Orders AS o 
+    ON c.Fecha = o.OrderDate
+GROUP BY c.Fecha
+ORDER BY c.Fecha;
 ```
 ![Captura Ejercicio 5](imagenes/05.png)<br>

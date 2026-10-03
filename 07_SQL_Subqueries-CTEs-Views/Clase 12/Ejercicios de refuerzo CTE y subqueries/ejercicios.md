@@ -165,19 +165,66 @@ WHERE usuario_id NOT IN (
 ---
 
 ### Ejemplo 9
-El equipo de finanzas quiere saber cuánta música válida se consume según el país del usuario y su plan. Escribe un pipeline de tres CTE encadenadas (limpiar → enriquecer → agregar) que devuelva el país, el plan, el número de reproducciones válidas y los minutos escuchados con un decimal. Ordena por minutos de mayor a menor.
-**Subconsulta**   
+**CTE Pipeline**  
+El equipo de finanzas quiere saber cuánta música válida se consume según el país del usuario y su plan. Escribe un pipeline de tres CTE encadenadas (limpiar → enriquecer → agregar) que devuelva el país, el plan, el número de reproducciones válidas y los minutos escuchados con un decimal. Ordena por minutos de mayor a menor. 
 ```sql
-
+WITH limpiar AS (
+	SELECT 
+	usuario_id,
+	reproduccion_id, 
+	segundos_escuchados
+	FROM reproducciones
+	WHERE tipo_contenido = N'Canción'
+	AND segundos_escuchados >= 30
+),
+enriquecer AS (
+	SELECT l.reproduccion_id, l.segundos_escuchados, u.plan_suscripcion, u.pais 
+	FROM limpiar l
+	INNER JOIN usuarios u ON l.usuario_id = u.usuario_id
+),
+agregar AS (
+	SELECT 
+	pais, 
+	plan_suscripcion,
+	COUNT(*) AS reproducciones,
+	CAST(SUM(segundos_escuchados) / 60.0 AS DECIMAL(10,1)) AS minutos
+	FROM enriquecer
+	GROUP BY pais, plan_suscripcion
+)
+SELECT 
+pais, 
+plan_suscripcion,
+reproducciones,
+minutos
+FROM agregar
+ORDER BY minutos DESC;
 ```
 ![Captura Ejercicio 9](imagenes/09.png)<br>
 
 ---
 
 ### Ejemplo 10
-**Subconsulta** 
+**CTE recursiva** 
 Recursos Humanos necesita el organigrama completo de Sonora. Con una CTE recursiva sobre `empleados`, muestra el nombre, el puesto, el nivel (el CEO es nivel 0) y la ruta desde el CEO con el formato `Irene Salas > Tomás Vidal > ....` Ordena por la ruta.  
 ```sql
+WITH arbol AS (
+	SELECT nombre, puesto, empleado_id, jefe_id,
+	0 AS nivel, 
+	CAST(nombre AS nvarchar(200)) AS ruta
+	FROM empleados
+	WHERE jefe_id IS NULL
+
+	UNION ALL
+
+	SELECT e.nombre, e.puesto, e.empleado_id, e.jefe_id,
+	a.nivel + 1,
+	CAST(a.ruta + N' > ' + e.nombre AS nvarchar(200)) AS ruta
+	FROM empleados e
+	JOIN arbol a ON e.jefe_id = a.empleado_id
+)
+SELECT nombre, puesto, nivel, ruta
+FROM arbol
+ORDER BY ruta;
 
 ```
 ![Captura Ejercicio 10](imagenes/10.png)<br>
@@ -185,10 +232,28 @@ Recursos Humanos necesita el organigrama completo de Sonora. Con una CTE recursi
 ---
 
 ### Ejemplo 11
-**Subconsulta**  
+**CTE recursiva con JOINS en la main query**  
 El equipo editorial prepara una playlist “Todo Urbano”. Obtén todas las canciones del género `Urbano` y de cualquiera de sus subgéneros, a cualquier profundidad, con su género concreto y su artista. La CTE recursiva debe partir del nombre del género, no de su id. Ordena por género y título. 
 ```sql
+WITH generos_urbano AS (
+    SELECT genero_id, nombre
+    FROM dbo.generos
+    WHERE nombre = N'Urbano'
 
+    UNION ALL
+
+    SELECT g.genero_id, g.nombre
+    FROM dbo.generos AS g
+    JOIN generos_urbano AS gu ON g.genero_padre_id = gu.genero_id
+)
+SELECT 
+    c.titulo,
+    a.nombre AS artista,
+    gu.nombre AS genero
+FROM generos_urbano AS gu
+JOIN dbo.canciones AS c ON c.genero_id = gu.genero_id
+JOIN dbo.artistas AS a  ON a.artista_id = c.artista_id
+ORDER BY genero, c.titulo;
 ```
 ![Captura Ejercicio 11](imagenes/11.png)<br>
 
@@ -198,7 +263,32 @@ El equipo editorial prepara una playlist “Todo Urbano”. Obtén todas las can
 **Subconsulta**
 El CTO, Tomás Vidal, quiere saber quién forma parte de su área, directa o indirectamente. Con una CTE recursiva que parta de Tomás Vidal, muestra el nombre, el puesto y el nivel relativo (sus subordinados directos son nivel 1). No incluyas al propio CTO. Ordena por nivel y nombre.   
 ```sql
+WITH area_cto AS (
+    SELECT 
+        empleado_id, 
+        nombre, 
+        puesto, 
+        0 AS nivel
+    FROM dbo.empleados
+    WHERE nombre = N'Tomás Vidal'
 
+    UNION ALL
+
+    SELECT 
+        e.empleado_id, 
+        e.nombre, 
+        e.puesto, 
+        ac.nivel + 1
+    FROM dbo.empleados AS e
+    JOIN area_cto AS ac ON e.jefe_id = ac.empleado_id
+)
+SELECT 
+    nombre, 
+    puesto, 
+    nivel
+FROM area_cto
+WHERE nivel > 0
+ORDER BY nivel ASC, nombre ASC;
 ```
 ![Captura Ejercicio 12](imagenes/12.png)<br>
 
