@@ -1,193 +1,161 @@
-<img src="media/image37.png" id="image1">
+# DP-800 LAB 06: Monitor and Optimize Azure SQL Database Performance
 
-DP-800 LAB 06
+![](./media/image37.png)
 
-Provision an Azure SQL Database
+## Provision an Azure SQL Database
 
--Creamos la Azure SQL database
+- Crear la base de datos Azure SQL Database:
+  ![](./media/image23.png)
+  ![](./media/image13.png)
+  ![](./media/image5.png)
+  ![](./media/image9.png)
 
-<img src="media/image23.png" id="image2">
+---
 
-<img src="media/image13.png" id="image3"><img src="media/image5.png" id="image4">
+## Create the test workload
 
-<img src="media/image9.png" id="image5">
+- Conectarse al servidor desde SSMS:
+  ![](./media/image17.png)
+  ![](./media/image43.png)
 
-<div class="page"></div>
+- Ejecutar el script para poblar las tablas:
+  ![](./media/image19.png)
 
-Create the test workload
+- Verificar los datos en la tabla:
+  ![](./media/image44.png)
 
--Nos conectamos al server desde SSMS22
+---
 
-<img src="media/image17.png" id="image6">
+## Enable and configure Query Store
 
-<img src="media/image43.png" id="image7">
+- Habilitar Query Store en la base de datos:
+  ![](./media/image6.png)
 
--Ejecutamos un script para poblar las tablas:
+- Verificar la configuración del Query Store:
+  ![](./media/image30.png)
 
-<img src="media/image19.png" id="image8">
+---
 
--Verificamos la tabla
+## Analyze execution plans and add a missing index
 
-<img src="media/image44.png" id="image9">
+- Incluir el plan de ejecución real (Ctrl+M) y ejecutar la consulta de prueba:
+  ![](./media/image14.png)
+  ![](./media/image7.png)
 
-Enable and configure Query Store
+- Consultar el plan de ejecución generado:
+  ![](./media/image28.png)
 
--Habilitamos el Query Store
+- Revisar los detalles y la advertencia de índices faltantes (*Missing Index*):
+  ![](./media/image42.png)
+  ![](./media/image46.png)
 
-<img src="media/image6.png" id="image10">
+- Crear un índice de cobertura (*Covering Index*):
+  ![](./media/image1.png)
 
--Verificamos
+- Verificar el impacto y uso del nuevo índice:
+  ![](./media/image20.png)
 
-<img src="media/image30.png" id="image11">
+---
 
-Analyze execution plans and add a missing index
+## Use DMVs to find the most expensive queries
 
--Incluimos el plan de ejecución actual
+- Consultar las vistas de administración dinámica (DMV) para identificar el tiempo medio de CPU:
+  ![](./media/image31.png)
 
-<img src="media/image14.png" id="image12">
+- Optimizar y buscar registros por los índices faltantes:
+  ![](./media/image21.png)
 
--Ejecutamos el siguiente script:
+- Consultar las DMVs de recomendaciones de índices faltantes:
+  ![](./media/image4.png)
 
-<img src="media/image7.png" id="image13">
+---
 
--Consultamos en plan de ejecución<img src="media/image28.png" id="image14">
+## Simulate and detect a plan regression with Query Store
 
--Buscamos los detalles de los índices que faltan
+- Configurar el escenario de regresión de plan:
+  ![](./media/image26.png)
 
-<img src="media/image42.png" id="image15">
+- Reemplazar el índice existente:
+  ![](./media/image49.png)
+  ![](./media/image18.png)
 
-<img src="media/image46.png" id="image16">
+- Insertar datos sesgados (*Skewed Data*):
+  ![](./media/image12.png)
 
--Creamos un índice de cobertura
+- Actualizar las estadísticas de la tabla (`UPDATE STATISTICS`):
+  ![](./media/image45.png)
 
-<img src="media/image1.png" id="image17">
+- Crear el procedimiento almacenado de prueba:
+  ![](./media/image48.png)
 
--Verificamos el índice:
+- Limpiar la caché de planes y compilar el plan rápido:
+  ![](./media/image38.png)
 
-<img src="media/image20.png" id="image18">
+- Limpiar la caché y compilar el plan lento invocando con `@CustomerID = 1`:
+  ![](./media/image29.png)
 
-Use DMVs to find the most expensive queries
+- Volver a ejecutar el procedimiento con `@CustomerID = 29485`:
+  ![](./media/image15.png)
 
--Ver el tiempo media de ejecución de CPU
+- Forzar el volcado de memoria de Query Store a disco:
+  ![](./media/image40.png)
 
-<img src="media/image31.png" id="image19">
+- Analizar las consultas con mayor consumo de recursos en el panel de Query Store:
+  ![](./media/image33.png)
 
--Optimizamos registros por los índices que faltan
+- Forzar el plan de ejecución deseado (*Force Plan*):
+  ![](./media/image35.png)
 
-<img src="media/image21.png" id="image20">
+- Probar y verificar el plan forzado:
+  ![](./media/image25.png)
 
-Consultar las DMV de índices faltantes
+- Ejecutar el procedimiento con el otro parámetro para confirmar el uso del plan de búsqueda (*Seek Plan*):
+  ![](./media/image11.png)
 
-<img src="media/image4.png" id="image21">
+- Analizar las advertencias en los operadores `SELECT` (exceso de concesión de memoria) y `Sort` (desbordamiento a `tempdb`):
+  ![](./media/image41.png)
 
-Simulate and detect a plan regression with Query Store
+---
 
--Escenario de regresión
+## Apply a Query Store hint
 
-<img src="media/image26.png" id="image22">
+- Habilitar el plan real, ejecutar la consulta con funciones de ventana particionadas y revisar el coste:
+  ![](./media/image16.png)
+  ![](./media/image24.png)
 
--Reemplazamos el índice
+- Obtener el identificador de consulta (`query_id`) en Query Store:
+  ![](./media/image8.png)
 
-<img src="media/image49.png" id="image23">
+- Aplicar una sugerencia (*Hint*) `MAXDOP 1` para limitar la ejecución a un solo hilo:
+  ![](./media/image27.png)
 
-<img src="media/image18.png" id="image24">
+- Eliminar la sugerencia aplicada una vez terminada la prueba:
+  ![](./media/image39.png)
 
--Añadir datos sesgados<div class="page"></div>
+---
 
-<img src="media/image12.png" id="image25">
+## Investigate and resolve blocking issues
 
--Actualizar STATISTICS
+- Abrir tres conexiones independientes en SSMS (Ventana 1, Ventana 2 y Ventana 3):
+  ![](./media/image2.png)
 
-<img src="media/image45.png" id="image26">
+- Iniciar una transacción sin confirmar (`BEGIN TRAN`) en la Ventana 1:
+  ![](./media/image22.png)
 
--Creamos un procedimiento almacenado
+- Intentar modificar el mismo registro en la Ventana 2 para provocar el bloqueo:
+  ![](./media/image47.png)
 
-<img src="media/image48.png" id="image27">
+- Analizar la cadena de bloqueos e identificar la sesión del bloqueador principal (*Head Blocker*) desde la Ventana 3:
+  ![](./media/image10.png)
+  ![](./media/image36.png)
 
--Borre la caché de procedimientos y compile el plan rápido.
+- Resolver el bloqueo revirtiendo la transacción (`ROLLBACK TRAN`) en la Ventana 1:
+  ![](./media/image34.png)
 
-<img src="media/image38.png" id="image28">
+---
 
--Ahora, borrar la caché y compila el plan lento invocándolo con CustomerID 1.
+## Cleanup
 
-<img src="media/image29.png" id="image29">
-
-Vuelva a ejecutar el procedimiento con el CustomerID 29485.
-
-<img src="media/image15.png" id="image30">
-
--Volcar los datos del Almacén de consultas al disco para que la interfaz gráfica pueda mostrar los resultados inmediatamente.
-
-<img src="media/image40.png" id="image31">
-
--Consultas que más consumen
-
-<img src="media/image33.png" id="image32">
-
--Verificar forzado de plan:
-
-<img src="media/image35.png" id="image33">
-
-Lo testeamos:
-
-<img src="media/image25.png" id="image34">
-
--Ejecutar el procedimiento con el otro valor de parámetro para confirmar el uso del plan de búsqueda (seek plan).
-
-<img src="media/image11.png" id="image35">
-
--Revisar el plan de ejecución para ambos valores de parámetro, observar la advertencia de exceso de memoria asignada en el operador SELECT para @CustomerID = 29485 y detectar el desbordamiento temporal a disco (spill to disk) en el operador Sort para @CustomerID = 1.
-
-<img src="media/image41.png" id="image36">
-
-Apply a Query Store hint
-
--Habilitar el plan de ejecución real en SSMS (Ctrl+M), ejecutar la consulta para agrupar pedidos por cliente, producto, categoría y estado, y aplicar funciones de ventana con distintas particiones que requerir ordenaciones independientes e incrementar el coste de la consulta.
-
-<img src="media/image16.png" id="image37">
-
--Revisamos plan de ejecución
-
-<img src="media/image24.png" id="image38">
-
--Buscamos el query_id
-
-<img src="media/image8.png" id="image39">
-
--Aplicar una sugerencia MAXDOP 1 para forzar la ejecución de la consulta en un solo hilo.
-
-<img src="media/image27.png" id="image40">
-
--Quitar la sugerencia (hint) al terminar la prueba.
-
-<img src="media/image39.png" id="image41">
-
--Abrir tres ventanas de consulta independientes en SSMS conectadas a la misma base de datos e identificarlas como Ventana 1, Ventana 2 y Ventana 3.
-
-<img src="media/image2.png" id="image42">
-
--Iniciar una transacción en la Ventana 1 para actualizar el estado de un pedido sin confirmar (commit), simulando el fallo de una aplicación de almacén a mitad de transacción.
-
-<img src="media/image22.png" id="image43">
-
-Intentar actualizar la misma fila en la Ventana 2, simulando a otro trabajador del almacén al procesar el mismo pedido.
-
-<img src="media/image47.png" id="image44">
-
-Identificar la cadena de bloqueos en la Ventana 3 e investigar la actividad del bloqueador principal (head blocker).
-
-<img src="media/image10.png" id="image45">
-
-Continuar en la Ventana 3 e investigar la actividad de la sesión del bloqueador principal (head blocker).
-
-<img src="media/image36.png" id="image46">
-
-Resolver el bloqueo en la Ventana 1 al revertir (rollback) la transacción.
-
-<img src="media/image34.png" id="image47">
-
-Cleanup
-
-<img src="media/image3.png" id="image48">
-
-<img src="media/image32.png" id="image49">
+- Eliminar la base de datos y los recursos creados para la práctica:
+  ![](./media/image3.png)
+  ![](./media/image32.png)
