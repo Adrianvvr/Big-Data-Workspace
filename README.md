@@ -17,6 +17,9 @@ Este repositorio contiene las prácticas y laboratorios del módulo de Big Data 
 | **`07_SQL_Subqueries-CTEs-Views`** | Consultas avanzadas utilizando subconsultas, expresiones de tabla comunes (CTEs) y vistas. |
 | **`08_DP800_Lab06`** | Laboratorio 06 del programa DP-800. |
 | **`09_DP800_Lab07`** | Laboratorio 07 del programa DP-800. |
+| **`10_CTAS y TempTables`** | Creación de tablas a partir de consultas (CTAS) y uso de tablas temporales. |
+| **`11_Sp_Triggers`** | Desarrollo y gestión de procedimientos almacenados (Stored Procedures) y disparadores (Triggers). |
+| **`12_SimulacroExamen`** | Ejercicios prácticos y simulacro preparatorio para examen. |
 
 ---
 
