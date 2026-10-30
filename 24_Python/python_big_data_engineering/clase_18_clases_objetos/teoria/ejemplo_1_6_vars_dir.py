@@ -1,4 +1,4 @@
-import math # módulo estándar
+import math  # módulo estándar
 
 print("--- Atributos del módulo 'math' (vars) ---")
 print("Estos son los atributos y sus valores definidos en el diccionario interno de 'math':")
