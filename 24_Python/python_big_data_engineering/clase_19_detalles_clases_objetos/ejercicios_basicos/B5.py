@@ -8,7 +8,7 @@ class Climatizador:
         self.__consigna = self._limitar(consigna)
         self._historial = [self.__consigna]
 
-    def _limitar(self, valor):
+    def _limitar(self, valor:int):
         if valor < self.TEMP_MIN:
             return self.TEMP_MIN
         elif valor > self.TEMP_MAX:

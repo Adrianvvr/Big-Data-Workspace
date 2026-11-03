@@ -1,7 +1,7 @@
 # Clase 18 · Clases y objetos
 
 ## Progreso
--[ ] Ejemplos de teoría (`teoria/`)
+-[x] Ejemplos de teoría (`teoria/`)
 -[ ] Ejercicios básicos (`ejercicios_basicos/`)
 -[ ] Ejercicios intermedios (`ejercicios_intermedios/`)
 -[ ] Ejercicios avanzados (`ejercicios_avanzados/`)
