@@ -34,7 +34,7 @@ class AnalistaDatos(Empleado):
 
     def mostrar_informacion(self):
         super().mostrar_informacion()
-        print(f"Rol: Analista de Datos")
+        print("Rol: Analista de Datos")
         print(
             f"Herramienta BI: {self.herramienta_bi} | Especialidad:"
             f" {self.especialidad}"
@@ -49,7 +49,7 @@ class AdministradorSistemas(Empleado):
 
     def mostrar_informacion(self) -> None:
         super().mostrar_informacion()
-        print(f"Rol: Administrador de Sistemas")
+        print("Rol: Administrador de Sistemas")
         print(
             f"SO Principal: {self.sistema_operativo} | Certificación:"
             f" {self.certificacion}"
