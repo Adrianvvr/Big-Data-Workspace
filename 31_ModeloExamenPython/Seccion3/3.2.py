@@ -5,3 +5,19 @@ carreras = [
     {"id": 4, "pasajero": "Claudia", "km": 8.0,  "importe": 13.5, "tarjeta": True},
     {"id": 5, "pasajero": "Hugo",    "km": 15.0, "importe": 24.0, "tarjeta": False},
 ]
+
+lista_km = list(  # noqa: C417
+    map(
+        lambda carrera: carrera["km"],
+        carreras
+    )
+)
+print(lista_km)
+
+lista_textos = list(  # noqa: C417
+    map(
+        lambda carrera: f"Carrera{carrera ["id"]}: {carrera["importe"]}",
+        carreras
+    )
+)
+print(lista_textos)

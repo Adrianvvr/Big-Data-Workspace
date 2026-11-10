@@ -10,6 +10,8 @@
 ### 8. [Sección 8: Refactorización: de código espagueti a clases](#sección-8-refactorización-de-código-espagueti-a-clases)
 ### 9. [Sección 9: Ejercicio integrador: restaurante de comida a domicilio](#sección-9-ejercicio-integrador-restaurante-de-comida-a-domicilio)
 ### 10. [Sección 10: Programación Modular](#sección-10-programación-modular)
+### 11. [Sección 11: Comprehension de lista de diccionarios](#sección-11-comprehension-de-lista-de-diccionarios)
+### 12. [Sección 12: Comparadores y operadores de objetos](#sección-12-comparadores-y-operadores-de-objetos)
 
 ---
 
@@ -339,7 +341,16 @@ carreras = [
 2. Crea una función lambda llamada `es_larga` que reciba unos kilómetros y devuelva `True` si son 10 o más.
 3. Usa `sorted()` con una lambda para ordenar las carreras **de más a menos kilómetros** y muestra solo el nombre del pasajero.
 ```python
+con_suplemento = lambda importe: importe + 2.5
 
+es_larga = lambda kilometros : kilometros >= 10
+
+carreras_ordenadas = sorted(carreras, key = lambda c: c["km"], reverse=True)
+nombres_pasajeros = [c["pasajero"] for c in carreras_ordenadas]
+
+print(con_suplemento(18.5))
+print(es_larga(7.2))
+print(nombres_pasajeros)
 ```
 **Salida**
 ```
@@ -350,8 +361,320 @@ False
 
 > La primera línea muestra `con_suplemento(18.5)` y la segunda, `es_larga(3.5)`.
 >
-# Sección 4: Recursión:
 
+### Ejercicio 3.2 · `map()`
+
+Usa `map()` con una lambda para obtener:
+1. La lista de kilómetros de todas las carreras.
+2. Una lista de textos con el formato `"Carrera 1: 18.5 €"`.
+```python
+lista_km = list(  # noqa: C417
+    map(
+        lambda carrera: carrera["km"],
+        carreras
+    )
+)
+print(lista_km)
+
+lista_textos = list(  # noqa: C417
+    map(
+        lambda carrera: f"Carrera{carrera ["id"]}: {carrera["importe"]}",
+        carreras
+    )
+)
+print(lista_textos)
+```
+**Salida**
+```
+[12.0, 3.5, 28.0, 8.0, 15.0]
+['Carrera 1: 18.5 €', 'Carrera 2: 7.0 €', 'Carrera 3: 42.0 €', 'Carrera 4: 13.5 €', 'Carrera 5: 24.0 €']
+```
+
+### Ejercicio 3.3 · `filter()`
+
+Usa `filter()` con una lambda para obtener:
+1. Las carreras pagadas **en efectivo**. Muestra solo el nombre del pasajero.
+2. Las carreras pagadas **con tarjeta y de 10 km o más**. Muestra solo su `id`.
+```python
+pagos_efectivo = list(  # noqa: C417
+    map(
+    lambda carrera: carrera["pasajero"],
+    filter(
+        lambda carrera: carrera["tarjeta"] == False,
+        carreras
+    )            
+    )
+)
+
+print(pagos_efectivo)
+
+carreras_tarjeta_mas_de_10km = list(  # noqa: C417
+    map(
+        lambda carrera: carrera["id"],
+        filter(
+            lambda carrera: carrera["tarjeta"] and carrera["km"] >= 10,
+            carreras
+        )
+    )
+)
+print(carreras_tarjeta_mas_de_10km)
+```
+**Salida**
+```
+['Sofía', 'Hugo']
+[1, 3]
+```
+
+### Ejercicio 3.4 · `reduce()`
+
+Importa `reduce` desde el módulo `functools` y úsalo para calcular:
+1. La **recaudación total** del día.
+2. La **carrera más larga**. Muestra el nombre del pasajero.
+3. Los **kilómetros recorridos en carreras pagadas con tarjeta**. Combina `filter()` y `reduce()`.
+```python
+from functools import reduce
+
+recaudacion_total = reduce(
+    lambda acc, carrera: acc + carrera["importe"],
+    carreras,
+    0
+)
+print(f'Recaudación total: {recaudacion_total}')
+
+carrera_mas_larga = reduce(
+        lambda acc, carrera: acc if acc[0] > carrera[0] else carrera,
+        map(lambda c: (c["km"], c["pasajero"]), carreras)  # noqa: C417
+)[1]
+
+print(f'Carrera más larga: {carrera_mas_larga}')
+
+km_pagados_tarjeta = reduce(
+    lambda acc, carrera: acc + carrera["km"],
+    filter(
+        lambda carrera: carrera["tarjeta"],
+        carreras
+    ),
+    0
+)
+print(f'Km pagados con tarjeta: {km_pagados_tarjeta}')
+```
+**Salida**
+```
+Recaudación total: 105.0 €
+Carrera más larga: Iván
+Km pagados con tarjeta: 48.0
+```
+
+### Ejercicio 3.5 · Funciones que reciben funciones
+
+Escribe una función `transformar_importes(carreras, operacion)` que reciba la lista de carreras y **una función**, y devuelva una lista con el resultado de aplicar esa función al importe de cada carrera. No uses `map()`: resuélvelo con una list comprehension.
+Pruébala con:
+- una función normal `a_dolares(x)`, que convierta euros a dólares con un cambio de 1.08 y redondee a 2 decimales;
+- una lambda que añada un 10 % de propina, también redondeada a 2 decimales.
+```python
+def transformar_importes(carreras, operacion):
+    return [operacion(carrera["importe"]) for carrera in carreras]
+    
+def a_dolares(x):
+    return round(x * 1.08, 2)
+print(transformar_importes(carreras, a_dolares))
+
+añadir_propina = lambda x : round(x + ((x * 10) / 100), 2)
+print(transformar_importes(carreras, añadir_propina))
+```
+**Salida**
+```
+[19.98, 7.56, 45.36, 14.58, 25.92]
+[20.35, 7.7, 46.2, 14.85, 26.4]
+```
+
+### Ejercicio 3.6 · Funciones que devuelven funciones
+
+La empresa cobra un precio por kilómetro distinto según la franja horaria. Escribe una función `crear_tarifa(precio_km)` que **devuelva otra función**. Esa función recibirá unos kilómetros y devolverá el precio del trayecto, redondeado a 2 decimales.
+```python
+tarifa_diurna = crear_tarifa(1.10)
+tarifa_nocturna = crear_tarifa(1.35)
+
+print(tarifa_diurna(10))
+print(tarifa_nocturna(10))
+print([round(tarifa_nocturna(c["km"])) for c in carreras])
+```
+```python
+def crear_tarifa(precio_km):
+    return lambda km: km * precio_km
+
+tarifa_diurna = crear_tarifa(1.10)
+tarifa_nocturna = crear_tarifa(1.35)
+
+print(tarifa_diurna(10))
+print(tarifa_nocturna(10))
+print([round(tarifa_nocturna(c["km"]), 2) for c in carreras])
+```
+**Salida**
+```
+11.0
+13.5
+[16.2, 4.73, 37.8, 10.8, 20.25]
+```
+# Sección 4: Recursión:
+## Sección 4. Recursión
+
+En esta sección **no puedes usar bucles** (`for` ni `while`) dentro de las funciones recursivas, salvo que el enunciado lo permita. Cada función debe tener un caso base claro.
+
+### Ejercicio 4.1 · Sumar los dígitos de un código
+
+Escribe una función recursiva `suma_digitos(n)` que reciba un número entero positivo y devuelva la suma de sus cifras.
+Pista: `n % 10` da la última cifra y `n // 10` quita la última cifra.
+
+```python
+print(suma_digitos(4528))
+print(suma_digitos(7))
+```
+```python
+def suma_digitos(n):
+    if n < 10:
+        return n
+    return (n % 10) + suma_digitos(n // 10)
+
+print(suma_digitos(4528))
+print(suma_digitos(7))
+```
+**Salida**
+```
+19
+7
+```
+
+### Ejercicio 4.2 · Total de una lista de gastos
+
+Escribe una función recursiva `total_gastos(gastos)` que sume todos los valores de una lista. Usa la idea: *el total es el primer elemento más el total del resto de la lista*. El caso base es la lista vacía.
+```python
+print(total_gastos([12.5, 30, 7.5, 50]))
+print(total_gastos([]))
+```
+```python
+def total_gastos(gastos):
+    if not gastos:
+        return 0
+    return gastos[0] + total_gastos(gastos[1:])
+
+print(total_gastos([12.5, 30, 7.5, 50]))
+print(total_gastos([]))
+```
+**Salida**
+```
+100.0
+0
+```
+
+### Ejercicio 4.3 · ¿Es un palíndromo?
+
+Un palíndromo es una palabra que se lee igual al derecho y al revés. Escribe una función recursiva `es_palindromo(texto)` que devuelva `True` o `False`.
+Pista: compara el primer y el último carácter y, si coinciden, vuelve a llamar a la función con el texto sin esos dos caracteres.
+```python
+print(es_palindromo("reconocer"))
+print(es_palindromo("radar"))
+print(es_palindromo("python"))
+```
+```python
+def es_palindromo(texto):
+    if len(texto) <= 1:
+        return True
+    if texto[0] != texto[-1]:
+        return False
+    return es_palindromo(texto[1:-1])
+
+
+print(es_palindromo("reconocer"))
+print(es_palindromo("radar"))
+print(es_palindromo("python"))
+```
+**Salida**
+```
+True
+True
+False
+```
+
+### Ejercicio 4.4 · Cajas dentro de cajas
+
+Un almacén prepara envíos en los que unas cajas pueden ir **dentro de otras cajas**. Cada caja se representa con una lista y cada artículo con un número que indica su peso en kilos:
+
+```python
+envio = [2, [3, 1], [[4, 5], 2], [], 6]
+```
+
+En este envío hay una caja exterior con un artículo de 2 kg, una caja con dos artículos, una caja que contiene otra caja, una caja vacía y un artículo de 6 kg.
+1. Escribe una función recursiva `peso_total(caja)` que devuelva los kilos que pesa todo el contenido.
+2. Escribe una función recursiva `contar_articulos(caja)` que devuelva cuántos artículos hay en total. Las cajas no cuentan como artículos.
+Pista: usa `isinstance(elemento, list)` para saber si un elemento es una caja. 
+En este ejercicio **sí puedes usar un `for`** para recorrer el contenido de cada caja, porque las cajas interiores se tratan con la llamada recursiva.
+```python
+envio = [2, [3, 1], [[4, 5], 2], [], 6]
+
+def peso_total(caja):
+    total = 0
+    for elemento in caja:
+        if isinstance(elemento, list):
+            total += peso_total(elemento)
+        else:
+            total += elemento
+    return total
+
+def contar_articulos(caja):
+    total = 0
+    for elemento in caja:
+        if isinstance(elemento, list):
+            total += contar_articulos(elemento)
+        else:
+            total += 1
+    return total
+
+print(f"Peso total: {peso_total(envio)} kg")
+print(f"Número de artículos: {contar_articulos(envio)}")
+```
+**Salida**
+```
+Peso total: 23 kg
+Número de artículos: 7
+```
+
+### Ejercicio 4.5 · Iterativo frente a recursivo
+
+Una persona ahorra dinero en una cuenta que da un **2 % de interés al año**. Escribe dos funciones que calculen el dinero que tendrá tras `n` años, partiendo de un capital inicial:
+- `ahorro_iterativo(capital, anios)`, con un bucle;
+- `ahorro_recursivo(capital, anios)`, sin bucles.
+
+Redondea el resultado a 2 decimales al mostrarlo.
+```python
+print(round(ahorro_iterativo(1000, 5), 2))
+print(round(ahorro_recursivo(1000, 5), 2))
+```
+```python
+def ahorro_iterativo(capital, anios):
+    total = capital
+    for _ in range(anios):
+        total *= 1.02
+    return total
+
+def ahorro_recursivo(capital, anios):
+    if anios == 0:
+        return capital
+    return ahorro_recursivo(capital * 1.02, anios - 1)
+
+print(round(ahorro_iterativo(1000, 5), 2))
+print(round(ahorro_recursivo(1000, 5), 2))
+```
+**Salida**
+```
+1104.08
+1104.08
+```
+
+**Pregunta:** ¿qué ocurriría con la versión recursiva si se llamara con `anios = 5000`?
+Lanzaría un error de tipo RecursionError: maximum recursion depth exceeded.
+
+Python tiene por defecto un límite máximo de profundidad de recursión (habitualmente 1000 llamadas). Al intentar ejecutar 5000 llamadas recursivas consecutivas, se desborda la pila de llamadas (call stack). La versión iterativa, en cambio, se ejecutaría sin ningún problema.
 # Sección 5: Clases y objetos
 
 # Sección 6: Sobrecarga de operadores y conversión de tipos
@@ -363,3 +686,55 @@ False
 # Sección 9: Ejercicio integrador: restaurante de comida a domicilio
 
 # Sección 10: Programación Modular
+
+# Sección 11: Comprehension de lista de diccionarios
+```python
+ejecuciones = [
+    {"pipeline": "ventas", "duracion_min": 18, "registros": 12000, "estado": "ok"},
+    {"pipeline": "clientes", "duracion_min": 32, "registros": 8000, "estado": "ok"},
+    {"pipeline": "inventario", "duracion_min": 12, "registros": 0, "estado": "error"},
+    {"pipeline": "facturas", "duracion_min": 45, "registros": 15000, "estado": "ok"},
+    {"pipeline": "devoluciones", "duracion_min": 26, "registros": 4000, "estado": "ok"},
+    {"pipeline": "proveedores", "duracion_min": 15, "registros": 0, "estado": "error"},
+]
+
+ejecuciones_detalle = list(  # noqa: C417
+    map(
+        lambda ejecucion:{
+            "pipeline": ejecucion["pipeline"],
+            "duracion_min": ejecucion["duracion_min"],
+            "duracion_seg": round(ejecucion["duracion_min"] / 60, 2),
+            "registros": ejecucion["registros"]
+            },
+        ejecuciones
+    )
+)
+print(f'Lista transformada: {ejecuciones_detalle}')
+```
+
+# Sección 12: Comparadores y operadores de objetos
+| Categoría | Operación / Símbolo | Método especial (*dunder*) | Sintaxis equivalente |
+| :--- | :--- | :--- | :--- |
+| **Comparación** | `==` (Igualdad) | `__eq__(self, other)` | `a == b` $\rightarrow$ `a.__eq__(b)` |
+| | `!=` (Desigualdad) | `__ne__(self, other)` | `a != b` $\rightarrow$ `a.__ne__(b)` |
+| | `<` (Menor que) | `__lt__(self, other)` | `a < b` $\rightarrow$ `a.__lt__(b)` |
+| | `<=` (Menor o igual) | `__le__(self, other)` | `a <= b` $\rightarrow$ `a.__le__(b)` |
+| | `>` (Mayor que) | `__gt__(self, other)` | `a > b` $\rightarrow$ `a.__gt__(b)` |
+| | `>=` (Mayor o igual) | `__ge__(self, other)` | `a >= b` $\rightarrow$ `a.__ge__(b)` |
+| **Aritmética básica** | `+` (Suma) | `__add__(self, other)` | `a + b` $\rightarrow$ `a.__add__(b)` |
+| | `-` (Resta) | `__sub__(self, other)` | `a - b` $\rightarrow$ `a.__sub__(b)` |
+| | `*` (Multiplicación) | `__mul__(self, other)` | `a * b` $\rightarrow$ `a.__mul__(b)` |
+| | `/` (División decimal) | `__truediv__(self, other)` | `a / b` $\rightarrow$ `a.__truediv__(b)` |
+| | `//` (División entera) | `__floordiv__(self, other)` | `a // b` $\rightarrow$ `a.__floordiv__(b)` |
+| | `%` (Módulo / Resto) | `__mod__(self, other)` | `a % b` $\rightarrow$ `a.__mod__(b)` |
+| | `**` (Potencia) | `__pow__(self, other)` | `a ** b` $\rightarrow$ `a.__pow__(b)` |
+| **Asignación compuesta** | `+=` | `__iadd__(self, other)` | `a += b` |
+| | `-=` | `__isub__(self, other)` | `a -= b` |
+| | `*=` | `__imul__(self, other)` | `a *= b` |
+| | `/=` | `__itruediv__(self, other)` | `a /= b` |
+| **Aritmética reflejada** | `+` (Operando izquierdo ajeno) | `__radd__(self, other)` | `b + a` $\rightarrow$ `a.__radd__(b)` |
+| | `-` | `__rsub__(self, other)` | `b - a` $\rightarrow$ `a.__rsub__(b)` |
+| | `*` | `__rmul__(self, other)` | `b * a` $\rightarrow$ `a.__rmul__(b)` |
+| **Lógica y representación** | `bool(a)` o `if a:` | `__bool__(self)` | Evalúa si es verdadero o falso |
+| | `str(a)` o `print(a)` | `__str__(self)` | Representación legible (texto) |
+| | `repr(a)` | `__repr__(self)` | Representación formal / depuración |
