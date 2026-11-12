@@ -1,0 +1,9 @@
+DESCUENTO_SOCIO = 0.90
+
+TASA_TURISTICA = 2.50
+
+ESTADO_ANULADA = "anulada"
+
+TIPO_SOCIO = "socio"
+
+ARCHIVO_SALIDA = "informe_hoteles.csv"

@@ -10,6 +10,8 @@
 ### 8. [Sección 8: Refactorización: de código espagueti a clases](#sección-8-refactorización-de-código-espagueti-a-clases)
 ### 9. [Sección 9: Ejercicio integrador: restaurante de comida a domicilio](#sección-9-ejercicio-integrador-restaurante-de-comida-a-domicilio)
 ### 10. [Sección 10: Programación Modular](#sección-10-programación-modular)
+### 10.1. [Ejercicio 10.1: Del notebook a un proyecto modular](#ejercicio-101-del-notebook-a-un-proyecto-modular)
+### 10.2. [Ejercicio 10.2: Mini aplicación con paquetes y subpaquetes](#ejercicio-102-mini-aplicación-con-paquetes-y-subpaquetes)
 ### 11. [Sección 11: Comprehension de lista de diccionarios](#sección-11-comprehension-de-lista-de-diccionarios)
 ### 12. [Sección 12: Comparadores y operadores de objetos](#sección-12-comparadores-y-operadores-de-objetos)
 
@@ -1568,8 +1570,6 @@ Todo el cálculo del crucero quedó encapsulado en un único sitio, sin condicio
 
 # Sección 9: Ejercicio integrador: restaurante de comida a domicilio
 
-## Sección 9. Ejercicio integrador: restaurante de comida a domicilio
-
 Un restaurante quiere un pequeño programa para analizar los pedidos del día. Este ejercicio combina clases, herencia, polimorfismo, comprehensions, programación funcional y recursión.
 
 ### Parte A. Jerarquía de clases
@@ -1579,7 +1579,25 @@ Un restaurante quiere un pequeño programa para analizar los pedidos del día. E
     - `PlatoVegano`: tiene un 10 % de descuento sobre su precio;
     - `PlatoGourmet`: tiene un recargo fijo de 3 €.
 ```python
+class Plato:
 
+    def __init__(self, nombre, precio):
+        self.nombre = nombre
+        self.precio = precio
+
+    def precio_final(self):
+        return self.precio
+
+    def __str__(self):
+        return f"{self.nombre} - {self.precio_final()} €"
+
+class PlatoVegano(Plato):
+    def __init__(self, nombre, precio):
+        super().__init__(nombre, precio * 0.9)
+
+class PlatoGourmet(Plato):
+    def __init__(self, nombre, precio):
+        super().__init__(nombre, precio + 3)
 ```
 ### Parte B. Datos del día
 
@@ -1592,16 +1610,17 @@ pedidos = [
     {"cliente": "Pablo", "plato": PlatoVegano("Curry garbanzos", 12.0),  "unidades": 1},
 ]
 ```
-```python
-
-```
 ### Parte C. Comprehensions
 
 1. Una **lista** con el importe de cada pedido (`precio_final() × unidades`), redondeado a 2 decimales.
 2. Un **set** con los clientes distintos, ordenado alfabéticamente al mostrarlo.
 3. Un **diccionario** `nombre del plato → precio final` de todos los platos.
 ```python
+importe_por_pedido = [round(pedido["plato"].precio_final() * pedido["unidades"], 2) for pedido in pedidos]
 
+clientes_distintos = {pedido["cliente"] for pedido in pedidos}
+
+precio_plato = {pedido["plato"].nombre: pedido["plato"].precio_final()  for pedido in pedidos}
 ```
 ### Parte D. Programación funcional
 
@@ -1609,13 +1628,43 @@ pedidos = [
 2. Con `map()` y `reduce()`, calcula la **facturación total** del día.
 3. Crea una función `crear_filtro_minimo(minimo)` que devuelva otra función. Úsala para obtener los pedidos cuyo importe sea **igual o superior a 20 €** y muestra el nombre del cliente.
 ```python
+pedidos_veganos = list(  # noqa: C417
+    map(
+        lambda pedido: pedido["plato"]. nombre
+        ,
+        filter(
+            lambda pedido: isinstance(pedido["plato"], PlatoVegano),
+            pedidos
+        )
+    )
+)
 
+from functools import reduce
+
+facturacion_total = reduce(
+    lambda acc, precio: acc + precio,
+    map(  # noqa: C417
+        lambda pedido: pedido["plato"].precio_final() * pedido["unidades"],
+        pedidos
+    ),
+    0
+)
+
+def crear_filtro_minimo(minimo):
+    return lambda pedidos: [pedido for pedido in pedidos if pedido["plato"].precio_final() * pedido["unidades"] >= minimo]
 ```
 ### Parte E. Recursión
 
 Escribe una función recursiva `contar_unidades(pedidos)` que devuelva el total de unidades vendidas, **sin usar bucles**.
 ```python
+def contar_unidades(pedidos):
+    if not pedidos:
+        return 0
+    return pedidos[0]["unidades"] + contar_unidades(pedidos[1:])
 
+pedidos_minimo_20_filtro = crear_filtro_minimo(20)
+pedidos_minimo_20 = [pedido["cliente"] for pedido in pedidos_minimo_20_filtro(pedidos)]
+print(pedidos_minimo_20)
 ```
 ### Parte F. Informe final
 Muestra un informe con este aspecto:
@@ -1635,10 +1684,777 @@ Facturación total: 91.1 €
 Pedidos de 20 € o más: ['Marta', 'Ana']
 Unidades vendidas: 8
 ```
+```python
+print("=== CARTA DEL DÍA ===")
+for pedido in pedidos:
+    print(pedido["plato"])
+
+print(f"\nImportes por pedido: {importe_por_pedido}")
+print(f"Clientes distintos: {clientes_distintos}")
+print(f"Precios finales: {precio_plato}")
+print(f"Platos veganos pedidos: {pedidos_veganos}")
+print(f"Facturación total: {facturacion_total} €")
+pedidos_minimo_20_filtro = crear_filtro_minimo(20)
+pedidos_minimo_20 = [pedido["cliente"] for pedido in pedidos_minimo_20_filtro(pedidos)]
+print(pedidos_minimo_20)
+print(f"Unidades vendidas: {contar_unidades(pedidos)}")
+```
 
 **Pregunta final:** si mañana el restaurante añade una clase `PlatoInfantil` con un precio fijo de 6 €, ¿qué partes del programa tendrías que cambiar y cuáles funcionarían sin tocarlas? Justifica tu respuesta.<br>
+Tan solo habría que añadir una clase nueva y definir en ella con una constante de clase el precio fijo, el cual se pasaria siempre al constructor en el parámetro precio para la llamada con super() a la clase padre. El resto, como el método de precio_final() seguiría funcionando sin problema ya que hereda de la clase padre igual que la otra, y gracias al polimorfismo se podría usar el método con cualquiera de las clases sin conocer el tipo de objeto que esta hjaciendo la llamada.
 
 # Sección 10: Programación Modular
+
+### Ejercicio 10.1: Del notebook a un proyecto modular
+#### Contexto
+
+<aside>
+
+**Hoteles Brisa** es una cadena con tres hoteles: *Costa Azul*, *Sierra Nevada* y *Centro Histórico*. Un analista de revenue ha preparado en un notebook el **informe de ingresos por hotel**:
+
+1. Lee las reservas del día, que llegan en formato CSV.
+2. Descarta las reservas con el número de noches o el precio vacíos o mal escritos.
+3. Descarta las reservas anuladas.
+4. Calcula el importe de cada reserva: noches × precio por noche, con un **10 % de descuento para los socios** del programa de fidelización, más una **tasa turística de 2,50 € por noche** (la tasa no tiene descuento).
+5. Suma noches e ingresos por hotel, ordena de mayor a menor ingreso y calcula el **ingreso medio por noche**.
+6. Muestra el informe por pantalla y lo guarda en `informe_hoteles.csv`.
+
+La dirección quiere que el informe se ejecute **automáticamente cada noche**. El trabajo consiste en convertir el notebook en un proyecto Python modular que haga **exactamente lo mismo**.
+
+</aside>
+
+#### El notebook `informe_hoteles.ipynb`
+
+<aside>
+
+
+
+</aside>
+
+**Celda [1]** · Cargar los datos
+
+```python
+datos = """id,cliente,hotel,tipo,noches,precio_noche,estado
+R001, Carmen Vidal ,costa azul,socio,3,95.00,confirmada
+R002,Andrés Molina,SIERRA NEVADA,general,2,120.00,anulada
+R003,Lucía Ferrer,Costa Azul,general,5,95.00,confirmada
+R004,Raúl Ortega,centro histórico,socio,,80.00,confirmada
+R005,Nuria Campos,Sierra Nevada,general,4,120.00,check-out
+R006,Tomás Reyes,centro histórico,general,1,8O.00,confirmada
+R007,Irene Navarro,Centro Histórico,socio,2,80.00,confirmada
+R008,Óscar Prieto,sierra nevada,socio,3,120.00,ANULADA
+R009,Paula Serrano,Sierra Nevada,general,2,135.50,confirmada"""
+lineas = datos.split("\n")[1:]
+print("Reservas leídas:", len(lineas))
+```
+
+```
+Reservas leídas: 9
+```
+
+**Celda [2]** · Limpiar y descartar errores
+
+```python
+reservas = []
+errores = []
+for l in lineas:
+    c = [x.strip() for x in l.split(",")]
+    try:
+        n = int(c[4])
+        p = float(c[5])
+        reservas.append([c[0], c[1].title(), c[2].title(), c[3].lower(), n, p, c[6].lower()])
+    except ValueError:
+        errores.append(c[0])
+print("Reservas con errores:", errores)
+```
+
+```
+Reservas con errores: ['R004', 'R006']
+```
+
+> En `R006` el precio está escrito con una letra **O** en lugar de un cero: `8O.00`.
+> 
+
+**Celda [3]** · Quitar las reservas anuladas
+
+```python
+anuladas = [r[0] for r in reservas if r[6] == "anulada"]
+reservas = [r for r in reservas if r[6] != "anulada"]
+print("Reservas anuladas:", anuladas)
+print("Reservas válidas:", len(reservas))
+```
+
+```
+Reservas anuladas: ['R002', 'R008']
+Reservas válidas: 5
+```
+
+**Celda [4]** · Calcular el importe de cada reserva
+
+```python
+def es_socio(r):
+    return r[3] == "socio"
+
+for r in reservas:
+    base = r[4] * r[5]
+    if es_socio(r):
+        base = base * 0.90
+    r.append(round(base + 2.50 * r[4], 2))
+print(reservas[0])
+```
+
+```
+['R001', 'Carmen Vidal', 'Costa Azul', 'socio', 3, 95.0, 'confirmada', 264.0]
+```
+
+**Celda [5]** · Agregar por hotel
+
+```python
+ingresos = {}
+noches = {}
+for r in reservas:
+    ingresos[r[2]] = round(ingresos.get(r[2], 0) + r[7], 2)
+    noches[r[2]] = noches.get(r[2], 0) + r[4]
+ingresos = dict(sorted(ingresos.items(), key=lambda x: x[1], reverse=True))
+```
+
+**Celda [6]** · Mostrar el informe
+
+```python
+print("Informe de ingresos por hotel:")
+for h, t in ingresos.items():
+    print(f"  {h:<17}{noches[h]:>3} noches {t:>9.2f} €   media/noche {t/noches[h]:>7.2f} €")
+print(f"  {'TOTAL':<17}{sum(noches.values()):>3} noches {sum(ingresos.values()):>9.2f} €")
+```
+
+```
+Informe de ingresos por hotel:
+  Sierra Nevada      6 noches    766.00 €   media/noche  127.67 €
+  Costa Azul         8 noches    751.50 €   media/noche   93.94 €
+  Centro Histórico   2 noches    149.00 €   media/noche   74.50 €
+  TOTAL             16 noches   1666.50 €
+```
+
+**Celda [7]** · Guardar el informe en CSV
+
+```python
+with open("informe_hoteles.csv", "w", encoding="utf-8") as f:
+    f.write("hotel,noches,ingresos\n")
+    for h, t in ingresos.items():
+        f.write(f"{h},{noches[h]},{t}\n")
+print("Informe guardado en informe_hoteles.csv")
+```
+
+```
+Informe guardado en informe_hoteles.csv
+```
+
+Contenido de `informe_hoteles.csv`:
+
+```
+hotel,noches,ingresos
+Sierra Nevada,6,766.0
+Costa Azul,8,751.5
+Centro Histórico,2,149.0
+```
+
+### Parte A · Diagnóstico del notebook
+
+Antes de escribir código, completar esta tabla con **al menos cinco problemas** concretos del notebook, indicando la celda donde se ve cada uno. Usar como guía la tabla de la Sección 2 del Ejemplo 9.2.
+
+| Problema en el notebook | Dónde se ve (celda y línea) | Consecuencia en producción |
+| --- | --- | --- |
+| Ausencia de encapsulación para reutilización y testing | Celda 2 (bucle for l in lineas:) y Celda 4 (bucle for r in reservas:) |La lógica de limpieza, cálculo de precios y agregación no está encapsulada en funciones independientes. No se pueden probar casos aislados ni reutilizar la limpieza en otro informe sin copiar y pegar el código. |
+| Uso de variables globales e impureza funcional | Celda 2 (reservas = [], errores = []), Celda 3 y Celda 5 | Las variables estado mutan a lo largo de las celdas. Cualquier celda puede alterar reservas, lo que hace el código impredecible, difícil de testear y propenso a errores en ejecuciones automatizadas. |
+| Datos sin estructura semántica (uso de índices posicionales): ilegibilidad | Celda 4 (r[3] == "socio", r[4] * r[5]) y Celda 5 (r[7]) | Una reserva es una lista anónima. Nadie recuerda qué significa r[7] o r[4]. Añadir o quitar un campo en la extracción rompería toda la lógica posterior. |
+| Números "mágicos" repartidos por el código | Celda 4 (0.90 y 2.50) y Celda 3 ("anulada") | Las reglas de negocio (descuento, tasa turística y estado de cancelación) están ocultas ("hardcoded") en la lógica. Si estas políticas cambian, hay que buscar y modificar el código línea a línea. |
+| Definición de funciones (reglas de negocio) acopladas en medio del flujo de ejecución | Celda 4 (def es_socio(r): return r[3] == "socio") | La regla que define qué es un "socio" está escondida justo antes de usarse y acoplada a un índice rígido (r[3]). Si otro módulo necesita saber si un cliente es socio (por ejemplo, para enviarle un email de bienvenida), no puede importar esta función. Además, ensucia el flujo principal (mezcla qué se calcula con cómo se estructura un cliente) |
+
+---
+
+### Parte B · Tabla de correspondencia
+| Celda del notebook | Módulo de producción | Función / clase / constante |
+| :--- | :--- | :--- |
+| **Celda 1: cargar los datos** | `extraccion.py` | `leer_lineas(texto)` |
+| **Celda 2: limpiar y descartar errores** | `transformacion.py` | `parsear(linea)`, `es_valida(campos)`, `a_reserva(campos)` |
+| **Celda 3: quitar anuladas** | `transformacion.py` | `transformar(lineas)` |
+| **Celda 4: calcular importes** | `modelos.py` | Clase `Reserva` (`@property es_socio`, `@property importe_total`) |
+| **Celda 5: agregar por hotel** | `carga.py` | Clase `InformeHoteles` (`por_hotel()`, `total()`) |
+| **Celda 6: mostrar el informe** | `main.py` | `mostrar_informe(resultado)` |
+| **Celda 7: guardar en CSV** | `carga.py` | `exportar_csv(informe, ruta)` |
+| **0.90, 2.50, "anulada", "socio", nombre del CSV** | `config.py` | Constantes (ej. `DESCUENTO_SOCIO`, `TASA_TURISTICA`, `ESTADO_ANULADA`, `TIPO_SOCIO`, `ARCHIVO_SALIDA`) |
+
+#### Parte C · El proyecto modular
+
+### Estructura mínima exigida
+
+```
+hoteles_etl/
+├── main.py                 ← punto de entrada
+└── etl/                    ← paquete del pipeline
+    ├── __init__.py         ← recepción del paquete
+    ├── config.py           ← reglas de negocio y parámetros
+    ├── modelos.py          ← clase Reserva
+    ├── extraccion.py       ← E: obtener las líneas en bruto
+    ├── transformacion.py   ← T: parsear, validar, convertir, filtrar
+    ├── carga.py            ← L: clase InformeHoteles + exportar a CSV
+    └── orquestador.py      ← une E, T y L en el orden correcto
+```
+
+### Requisitos por módulo
+
+| Módulo | Requisitos |
+| --- | --- |
+| `config.py` | Solo constantes en mayúsculas: descuento de socio, tasa turística por noche, estado de anulación, tipo de cliente socio y nombre del fichero de salida. Ningún otro módulo puede tener esos valores escritos «a mano» |
+| `modelos.py` | Clase `Reserva` con atributos con nombre (`id_reserva`, `cliente`, `hotel`, `tipo`, `noches`, `precio_noche`, `estado`). Una `@property` `es_socio` y una `@property` `importe_total` que **se calcula** al pedirla (no se guarda como columna). Método `__repr__` |
+| `extraccion.py` | Función `leer_lineas(texto)` que devuelve las líneas sin la cabecera |
+| `transformacion.py` | Funciones **puras**: `parsear(linea)`, `es_valida(campos)`, `a_reserva(campos)` y `transformar(lineas)`. `transformar()` devuelve las reservas activas, los ids con errores y los ids anulados. Usar al menos un `map()`, un `filter()` con `lambda` y una comprehension |
+| `carga.py` | Clase `InformeHoteles` con `cargar(reservas)`, `__len__`, `por_hotel()` (devuelve, ordenado de mayor a menor ingreso, un diccionario `{hotel: (noches, ingresos)}`) y `total()`. Función `exportar_csv(informe, ruta)` que genera el CSV |
+| `orquestador.py` | Función `ejecutar_pipeline(texto)` que devuelve un diccionario con `leidas`, `errores`, `anuladas` e `informe` |
+| `__init__.py` | Expone `ejecutar_pipeline` y `exportar_csv`. Define `__version__ = "1.0.0"` y `__all__` |
+| `main.py` | Contiene los datos de entrada, una función `mostrar_informe(resultado)`, una función `main()` y el bloque `if __name__ == "__main__":`. **Solo importa del paquete `etl`**, nunca de sus módulos internos |
+
+### Reglas de importación
+
+- Dentro del paquete `etl` se usan **imports relativos** (`from .config import TASA_TURISTICA`).
+- Desde `main.py` se usan **imports absolutos** a través de la recepción (`from etl import ejecutar_pipeline, exportar_csv`).
+- No puede haber **imports circulares**: el sentido de las dependencias es `config` → `modelos` → `transformacion` / `carga` → `orquestador` → `__init__` → `main`.
+
+---
+
+#### Parte D · Ejecución y comprobación
+
+Desde la carpeta del proyecto:
+
+```powershell
+cd hoteles_etl
+python main.py
+```
+## Codigo
+`etl/config.py`
+```python
+DESCUENTO_SOCIO = 0.90
+
+TASA_TURISTICA = 2.50
+
+ESTADO_ANULADA = "anulada"
+
+TIPO_SOCIO = "socio"
+
+ARCHIVO_SALIDA = "informe_hoteles.csv"
+```
+`etl/modelos.py`
+```python
+from .config import DESCUENTO_SOCIO, TASA_TURISTICA, TIPO_SOCIO
+
+
+class Reserva:
+    def __init__(self,id_reserva, cliente, hotel, tipo, noches, precio_noche, estado):
+        self.id_reserva = id_reserva
+        self.cliente = cliente
+        self.hotel = hotel
+        self.tipo = tipo
+        self.noches = noches
+        self.precio_noche = precio_noche
+        self.estado = estado
+
+    @property
+    def es_socio(self):
+        return self.tipo == TIPO_SOCIO
+
+    @property
+    def importe_total(self):
+        precio_base = self.noches * self.precio_noche
+        if self.es_socio:
+            return round(precio_base * DESCUENTO_SOCIO + self.noches * TASA_TURISTICA, 2)
+        return round(precio_base + self.noches * TASA_TURISTICA, 2)
+
+    def __repr__(self):
+        return f"Reserva({self.id_reserva}, {self.cliente}, {self.hotel}, {self.importe_total} €)"
+```
+`etl/extraccion.py`
+```python
+def leer_lineas(texto):
+    return texto.strip().split("\n")[1:]
+```
+`etl/transformacion.py`
+```python
+from .config import ESTADO_ANULADA
+from .modelos import Reserva
+
+
+def parsear(linea):
+    return [campo.strip() for campo in linea.split(",")]
+
+def es_valida(campos):
+    if len(campos) != 7:
+        return False
+    try:
+        int(campos[4])    
+        float(campos[5])  
+        return True       
+    except ValueError:
+        return False      
+
+def a_reserva(campos):
+    id_reserva, cliente, hotel, tipo, noches, precio_noche, estado = campos
+    return Reserva(
+        id_reserva=id_reserva,
+        cliente=cliente.title(),
+        hotel=hotel.title(),
+        tipo=tipo.lower(),
+        noches=int(noches),
+        precio_noche=float(precio_noche),
+        estado=estado.lower()
+    )
+
+def transformar(lineas):
+    registros = list(map(parsear, lineas))
+    
+    errores = [r[0] for r in registros if not es_valida(r)]
+    
+    todas_las_reservas = [a_reserva(r) for r in registros if es_valida(r)]
+    
+    anuladas = [r.id_reserva for r in todas_las_reservas if r.estado == ESTADO_ANULADA]
+    
+    activas = list(filter(lambda r: r.estado != ESTADO_ANULADA, todas_las_reservas))
+    
+    return activas, errores, anuladas
+```
+`etl/carga.py`
+```python
+"""Carga: clase InformeHoteles + exportar a CSV."""
+
+class InformeHoteles:
+    def __init__(self):
+        # Esta lista guardará los objetos Reserva que pasaron el filtro
+        self._reservas = []
+
+    def cargar(self, reservas):
+        # Extendemos nuestra lista interna con las reservas válidas
+        self._reservas.extend(reservas)
+
+    def __len__(self):
+        # Permite hacer un len(informe) en el orquestador o en el main
+        return len(self._reservas)
+
+    def por_hotel(self):
+        # Usamos la misma lógica del notebook, pero sacando los datos del objeto
+        ingresos_temp = {}
+        noches_temp = {}
+        
+        for r in self._reservas:
+            # En vez de r[2] usamos r.hotel, y en vez de r[4] usamos r.noches
+            ingresos_temp[r.hotel] = round(ingresos_temp.get(r.hotel, 0) + r.importe_total, 2)
+            noches_temp[r.hotel] = noches_temp.get(r.hotel, 0) + r.noches
+            
+        # El enunciado pide devolver un diccionario en formato {hotel: (noches, ingresos)}
+        diccionario_unido = {}
+        for hotel in ingresos_temp:  # noqa: PLC0206
+            diccionario_unido[hotel] = (noches_temp[hotel], ingresos_temp[hotel])
+            
+        # Ordenamos de mayor a menor ingreso. 
+        # item[1] es la tupla (noches, ingresos), así que item[1][1] es el ingreso.
+        ordenado = dict(sorted(diccionario_unido.items(), key=lambda item: item[1][1], reverse=True))
+        
+        return ordenado
+
+    def total(self):
+        # Una pequeña ayuda extra para no repetir código luego
+        total_noches = sum(r.noches for r in self._reservas)
+        total_ingresos = round(sum(r.importe_total for r in self._reservas), 2)
+        return total_noches, total_ingresos
+
+
+def exportar_csv(informe, ruta):
+    # Ya no dependemos de variables globales, le pasamos el objeto 'informe'
+    with open(ruta, "w", encoding="utf-8") as f:
+        f.write("hotel,noches,ingresos\n")
+        # .items() nos dará el nombre del hotel y la tupla (noches, ingresos)
+        for hotel, (noches, ingresos) in informe.por_hotel().items():  # noqa: FURB122
+            f.write(f"{hotel},{noches},{ingresos}\n")
+```
+`etl/orquestador.py`
+```python
+"""Orquestador: une E, T y L en el orden correcto."""
+
+# Imports relativos dentro del paquete
+from .extraccion import leer_lineas
+from .transformacion import transformar
+from .carga import InformeHoteles
+
+def ejecutar_pipeline(texto):
+    # 1. Extracción (E)
+    lineas = leer_lineas(texto)
+    
+    # 2. Transformación (T)
+    activas, errores, anuladas = transformar(lineas)
+    
+    # 3. Carga (L)
+    informe = InformeHoteles()
+    informe.cargar(activas)
+    
+    # Devolvemos exactamente el diccionario que pide el enunciado
+    return {
+        "leidas": len(lineas),
+        "errores": errores,
+        "anuladas": anuladas,
+        "informe": informe
+    }
+```
+`etl/__init__.py`
+```python
+"""Recepción del paquete ETL."""
+
+# Traemos las funciones clave y la constante del archivo de salida
+from .carga import exportar_csv
+from .config import ARCHIVO_SALIDA
+from .orquestador import ejecutar_pipeline
+
+__version__ = "1.0.0"
+
+# __all__ define qué se exporta cuando alguien hace: from etl import *
+__all__ = ["ejecutar_pipeline", "exportar_csv", "ARCHIVO_SALIDA"]  # noqa: RUF022
+
+```
+`main.py`
+```python
+"""Punto de entrada del pipeline de hoteles."""
+
+# Importamos solo del paquete, nunca de los internos
+from etl import ejecutar_pipeline, exportar_csv, ARCHIVO_SALIDA
+
+# Los datos en bruto simulan lo que llegaría de una API o base de datos
+DATOS = """id,cliente,hotel,tipo,noches,precio_noche,estado
+R001, Carmen Vidal ,costa azul,socio,3,95.00,confirmada
+R002,Andrés Molina,SIERRA NEVADA,general,2,120.00,anulada
+R003,Lucía Ferrer,Costa Azul,general,5,95.00,confirmada
+R004,Raúl Ortega,centro histórico,socio,,80.00,confirmada
+R005,Nuria Campos,Sierra Nevada,general,4,120.00,check-out
+R006,Tomás Reyes,centro histórico,general,1,8O.00,confirmada
+R007,Irene Navarro,Centro Histórico,socio,2,80.00,confirmada
+R008,Óscar Prieto,sierra nevada,socio,3,120.00,ANULADA
+R009,Paula Serrano,Sierra Nevada,general,2,135.50,confirmada"""
+
+def mostrar_informe(resultado):
+    # Imprimimos los contadores
+    print("Reservas leídas:", resultado["leidas"])
+    print("Reservas con errores:", resultado["errores"])
+    print("Reservas anuladas:", resultado["anuladas"])
+    # len(resultado["informe"]) funciona gracias al método __len__ que creamos en carga.py
+    print("Reservas válidas:", len(resultado["informe"]))
+    
+    print("Informe de ingresos por hotel:")
+    informe = resultado["informe"]
+    
+    # Recorremos el diccionario que devuelve por_hotel()
+    for hotel, (noches, ingresos) in informe.por_hotel().items():
+        media = ingresos / noches
+        # Formateo clavado a la salida original del notebook
+        print(f"  {hotel:<17}{noches:>3} noches {ingresos:>9.2f} €   media/noche {media:>7.2f} €")
+        
+    # Totales
+    total_noches, total_ingresos = informe.total()
+    print(f"  {'TOTAL':<17}{total_noches:>3} noches {total_ingresos:>9.2f} €")
+
+def main():
+    # 1. Ejecutamos todo el pipeline
+    resultado = ejecutar_pipeline(DATOS)
+    
+    # 2. Mostramos por pantalla
+    mostrar_informe(resultado)
+    
+    # 3. Guardamos el CSV
+    exportar_csv(resultado["informe"], ARCHIVO_SALIDA)
+    print(f"Informe guardado en {ARCHIVO_SALIDA}")
+
+if __name__ == "__main__":
+    main()
+```
+`pruebas_manuales.py`
+```python
+from etl.transformacion import a_reserva, es_valida, parsear
+
+print(es_valida(parsear("R010,Eva Lara,costa azul,general,2,95.00,confirmada")))
+print(es_valida(parsear("R011,Eva Lara,costa azul,general,2,95,50,confirmada")))
+print(es_valida(parsear("R012,Eva Lara,costa azul,general,,95.00,confirmada")))
+
+print(a_reserva(parsear("R013, Eva Lara ,COSTA AZUL,Socio,2,100.00,confirmada")).importe_total)
+
+"""
+EXPLICACIÓN DEL CASO R011 (PRECIO CON COMA DECIMAL):
+
+En el notebook original no se comprobaba cuántos campos salían tras separar por comas. 
+Al hacer split(",") sobre una línea con "95,50", la línea se cortaba en 8 trozos:
+['R011', 'Eva Lara', 'costa azul', 'general', '2', '95', '50', 'confirmada']
+
+El try...except del notebook leía:
+- Noches: c[4] -> int('2') = 2
+- Precio: c[5] -> float('95') = 95.0  (¡No daba error de ValueError!)
+- Estado: c[6] -> '50' (Y la palabra 'confirmada' quedaba ignorada en c[7]).
+
+Como float('95') es válido, el notebook habría aceptado la reserva con un precio falso 
+de 95.0. El importe total equivocado que habría sumado a los ingresos sería:
+(2 noches * 95.0 €) + (2 noches * 2.50 €) = 195.0 €
+
+En nuestro proyecto modular, esto se bloquea y devuelve False porque en la función 
+es_valida() añadimos la regla de seguridad: `if len(campos) != 7: return False`. 
+Como esta línea se partió en 8 campos por culpa de la coma, se detecta y se rechaza.
+"""
+```
+**Salida esperada** (debe ser **idéntica** a la del notebook, sin la fila de la celda 4):
+```
+Reservas leídas: 9
+Reservas con errores: ['R004', 'R006']
+Reservas anuladas: ['R002', 'R008']
+Reservas válidas: 5
+Informe de ingresos por hotel:
+  Sierra Nevada      6 noches    766.00 €   media/noche  127.67 €
+  Costa Azul         8 noches    751.50 €   media/noche   93.94 €
+  Centro Histórico   2 noches    149.00 €   media/noche   74.50 €
+  TOTAL             16 noches   1666.50 €
+Informe guardado en informe_hoteles.csv
+```
+
+El fichero `informe_hoteles.csv` generado debe tener **el mismo contenido** que el del notebook.
+
+#### Ejercicio 10.2: Mini aplicación con paquetes y subpaquetes
+
+#### Enunciado
+
+Diseñar y programar una **mini aplicación de temática libre** cuyo código esté organizado en **paquetes y subpaquetes**. La aplicación debe seguir la forma modular y ejecutarse desde un único `main.py`.
+
+**Requisito estructural mínimo:**
+
+- Al menos **3 paquetes** de primer nivel.
+- Al menos **2 subpaquetes dentro de cada paquete**.
+- Al menos **1 módulo con código en cada subpaquete**.
+<aside>
+
+Los tres paquetes (`carta`, `comandas`, `caja`) pueden colgar de un **paquete raíz** (`restaurante`) o estar directamente al lado de `main.py`. Las dos opciones son válidas; con paquete raíz los imports quedan `from restaurante.caja.calculos.impuestos import ...`.
+
+</aside>
+
+---
+
+#### Pruebas propias de los módulos
+
+- Al menos **3 módulos** incluyen un bloque `if __name__ == "__main__":` con pruebas propias que imprimen resultados.
+### Estructura
+```
+app_asistente/
+├── main.py
+├── asistente/                       ← paquete raíz de la aplicación
+│   ├── __init__.py
+│   ├── comunicacion/                ← paquete 1
+│   │   ├── __init__.py
+│   │   ├── saludos/                 ← subpaquete 1.1
+│   │   │   ├── __init__.py
+│   │   │   └── hola.py              (función decir_hola)
+│   │   └── despedidas/              ← subpaquete 1.2
+│   │       ├── __init__.py
+│   │       └── adios.py             (función decir_adios)
+│   ├── utilidades/                  ← paquete 2
+│   │   ├── __init__.py
+│   │   ├── calculos/                ← subpaquete 2.1
+│   │   │   ├── __init__.py
+│   │   │   └── mates.py             (función sumar)
+│   │   └── textos/                  ← subpaquete 2.2
+│   │       ├── __init__.py
+│   │       └── cadenas.py           (función a_mayusculas)
+│   └── sistema/                     ← paquete 3
+│       ├── __init__.py
+│       ├── info/                    ← subpaquete 3.1
+│       │   ├── __init__.py
+│       │   └── datos.py             (función obtener_version)
+│       └── config/                  ← subpaquete 3.2
+│           ├── __init__.py
+│           └── preferencias.py      (función obtener_idioma)
+└── test_manuales.py                 (pruebas manuales independientes)
+```
+# Codigo:
+
+## 1. Paquete: Comunicación
+
+### app_asistente/asistente/__init__.py
+```python
+# Archivo vacío necesario para inicializar el paquete raíz
+```
+
+### app_asistente/asistente/comunicacion/__init__.py
+```python
+# Archivo vacío necesario para inicializar el paquete comunicacion
+```
+
+### app_asistente/asistente/comunicacion/saludos/__init__.py
+```python
+# Archivo vacío necesario para inicializar el subpaquete saludos
+```
+
+### app_asistente/asistente/comunicacion/saludos/hola.py
+```python
+def decir_hola(nombre):
+    return f"¡Hola, {nombre}! Bienvenido."
+
+# Prueba propia exigida en el enunciado
+if __name__ == "__main__":
+    print("--- Prueba local de hola.py ---")
+    print(decir_hola("Profesor"))
+```
+
+### app_asistente/asistente/comunicacion/despedidas/__init__.py
+```python
+# Archivo vacío necesario para inicializar el subpaquete despedidas
+```
+
+### app_asistente/asistente/comunicacion/despedidas/adios.py
+```python
+def decir_adios(nombre):
+    return f"¡Hasta la vista, {nombre}!"
+```
+
+---
+
+## 2. Paquete: Utilidades
+
+### app_asistente/asistente/utilidades/__init__.py
+```python
+# Archivo vacío necesario para inicializar el paquete utilidades
+```
+
+### app_asistente/asistente/utilidades/calculos/__init__.py
+```python
+# Archivo vacío necesario para inicializar el subpaquete calculos
+```
+
+### app_asistente/asistente/utilidades/calculos/mates.py
+```python
+def sumar(a, b):
+    return a + b
+
+# Prueba propia exigida en el enunciado
+if __name__ == "__main__":
+    print("--- Prueba local de mates.py ---")
+    print(f"La suma de 5 y 3 es: {sumar(5, 3)}")
+```
+
+### app_asistente/asistente/utilidades/textos/__init__.py
+```python
+# Archivo vacío necesario para inicializar el subpaquete textos
+```
+
+### app_asistente/asistente/utilidades/textos/cadenas.py
+```python
+def a_mayusculas(texto):
+    return texto.upper()
+```
+
+---
+
+## 3. Paquete: Sistema
+
+### app_asistente/asistente/sistema/__init__.py
+```python
+# Archivo vacío necesario para inicializar el paquete sistema
+```
+
+### app_asistente/asistente/sistema/info/__init__.py
+```python
+# Archivo vacío necesario para inicializar el subpaquete info
+```
+
+### app_asistente/asistente/sistema/info/datos.py
+```python
+def obtener_version():
+    return "v1.0.0"
+
+# Prueba propia exigida en el enunciado
+if __name__ == "__main__":
+    print("--- Prueba local de datos.py ---")
+    print(f"Versión actual: {obtener_version()}")
+```
+
+### app_asistente/asistente/sistema/config/__init__.py
+```python
+# Archivo vacío necesario para inicializar el subpaquete config
+```
+
+### app_asistente/asistente/sistema/config/preferencias.py
+```python
+def obtener_idioma():
+    return "Español (ES)"
+```
+
+---
+
+## 4. Ejecución y Pruebas (Raíz del proyecto)
+
+### app_asistente/main.py
+```python
+"""Punto de entrada principal de la aplicación."""
+
+# Importamos todas las funciones usando rutas absolutas desde el paquete raíz
+from asistente.comunicacion.saludos.hola import decir_hola
+from asistente.comunicacion.despedidas.adios import decir_adios
+from asistente.utilidades.calculos.mates import sumar
+from asistente.utilidades.textos.cadenas import a_mayusculas
+from asistente.sistema.info.datos import obtener_version
+from asistente.sistema.config.preferencias import obtener_idioma
+
+def main():
+    print("=== INICIANDO ASISTENTE ===")
+    
+    # Uso del paquete SISTEMA
+    print(f"Sistema: {obtener_version()} | Idioma: {obtener_idioma()}")
+    print("-" * 30)
+    
+    # Uso del paquete COMUNICACION
+    print(decir_hola("Adrián"))
+    
+    # Uso del paquete UTILIDADES
+    resultado_suma = sumar(10, 15)
+    texto_formateado = a_mayusculas("esto era minúscula")
+    
+    print(f"Cálculo rápido: 10 + 15 = {resultado_suma}")
+    print(f"Texto transformado: {texto_formateado}")
+    
+    print("-" * 30)
+    print(decir_adios("Adrián"))
+    print("=== FIN ===")
+
+if __name__ == "__main__":
+    main()
+```
+
+### app_asistente/test_manuales.py
+```python
+"""Pruebas manuales para comprobar los módulos del asistente por separado."""
+
+# Importamos funciones específicas desde diferentes rutas de nuestro paquete
+from asistente.comunicacion.saludos.hola import decir_hola
+from asistente.utilidades.calculos.mates import sumar
+from asistente.sistema.info.datos import obtener_version
+
+def ejecutar_pruebas():
+    print("--- INICIANDO PRUEBAS MANUALES ---")
+    
+    # Prueba 1: Módulo de saludos
+    resultado_saludo = decir_hola("Tester")
+    print(f"Prueba Saludo: {resultado_saludo} (Esperado: ¡Hola, Tester! Bienvenido.)")
+    
+    # Prueba 2: Módulo de matemáticas
+    resultado_suma = sumar(50, 25)
+    print(f"Prueba Suma: {resultado_suma} (Esperado: 75)")
+    
+    # Prueba 3: Módulo de sistema
+    resultado_version = obtener_version()
+    print(f"Prueba Versión: {resultado_version} (Esperado: v1.0.0)")
+    
+    print("--- PRUEBAS FINALIZADAS ---")
+
+if __name__ == "__main__":
+    ejecutar_pruebas()
+```
 
 # Sección 11: Comprehension de lista de diccionarios
 ```python
