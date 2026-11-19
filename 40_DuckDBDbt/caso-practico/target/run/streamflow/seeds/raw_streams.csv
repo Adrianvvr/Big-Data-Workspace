@@ -1,0 +1,11 @@
+
+    
+    
+    truncate table "streamflow"."main"."raw_streams";
+    -- dbt seed --
+    
+          COPY "streamflow"."main"."raw_streams" FROM 'C:\Users\AlumnoM_AI\Desktop\Big-Data-Workspace\40_DuckDBDbt\caso-practico\seeds\raw_streams.csv' (FORMAT CSV, HEADER TRUE, DELIMITER ',')
+        
+
+;
+  
